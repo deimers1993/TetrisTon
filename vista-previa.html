@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1117" />
+    <title>TetrisTon — Vista previa</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="client/style.css" />
+    <style>
+      .preview-banner {
+        background: linear-gradient(90deg, #23863633, #58a6ff33);
+        border: 1px solid #30363d;
+        border-radius: 12px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+        font-size: 0.82rem;
+        line-height: 1.45;
+        color: #8b949e;
+      }
+      .preview-banner strong {
+        color: #58a6ff;
+      }
+      .wallet-mock {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid #30363d;
+        background: #161b22;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #e6edf3;
+      }
+      .wallet-mock span {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.72rem;
+        color: #8b949e;
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="preview-banner">
+        <strong>Vista previa estática.</strong> Abre este archivo desde la carpeta del proyecto para cargar estilos.
+        Para la app completa (TON + API): <code style="color: #3fb950">npm install</code> y <code style="color: #3fb950">npm run dev</code>.
+      </div>
+
+      <header class="top">
+        <div class="brand">
+          <span class="logo">◆</span>
+          <h1>TetrisTon</h1>
+        </div>
+        <div class="wallet-row">
+          <div class="wallet-mock" title="Aquí irá TON Connect">Conectar billetera <span>UQ…demo</span></div>
+          <button type="button" class="btn btn-accent">Vincular cuenta</button>
+        </div>
+      </header>
+
+      <section class="panel user-panel">
+        <div class="stat">
+          <span class="label">Telegram</span>
+          <span class="value">Usuario demo</span>
+        </div>
+        <div class="stat">
+          <span class="label">Saldo</span>
+          <span class="value mono">0.02475 TON</span>
+        </div>
+        <div class="stat">
+          <span class="label">Nivel máx.</span>
+          <span class="value">3</span>
+        </div>
+      </section>
+
+      <section class="panel actions">
+        <div class="input-group">
+          <label for="amount-ton">TON (depósito simulado / prueba)</label>
+          <input id="amount-ton" type="number" value="0.1" readonly />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" disabled>Depositar (demo)</button>
+          <button type="button" class="btn btn-outline" disabled>Retirar (demo)</button>
+        </div>
+        <p class="hint">
+          Conecta la billetera TON de Telegram, vincula tu cuenta y juega. Las recompensas por nivel se acreditan en el servidor de demo.
+        </p>
+      </section>
+
+      <main class="game-wrap">
+        <div class="game-hud">
+          <div class="hud-item">
+            <span class="hud-label">Nivel</span>
+            <span class="hud-val">4</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Líneas / meta</span>
+            <span class="hud-val">11 / 14</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Puntos</span>
+            <span class="hud-val">4280</span>
+          </div>
+          <div class="hud-item wide">
+            <span class="hud-label">Recompensa si completas este nivel</span>
+            <span class="hud-val reward">+0.003375 TON</span>
+          </div>
+        </div>
+        <div class="canvas-box">
+          <canvas id="board" width="200" height="400" aria-label="Vista previa del tablero"></canvas>
+        </div>
+        <div class="controls-hint">
+          <kbd>←</kbd><kbd>→</kbd> mover · <kbd>↑</kbd> rotar · <kbd>↓</kbd> bajar · <kbd>Espacio</kbd> caída
+        </div>
+        <div class="touch-pad" aria-hidden="true">
+          <button type="button" class="touch-btn" disabled>←</button>
+          <button type="button" class="touch-btn" disabled>↻</button>
+          <button type="button" class="touch-btn" disabled>→</button>
+          <button type="button" class="touch-btn touch-drop" disabled>▼</button>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <span>TetrisTon · Mini App Telegram + TON · Vista previa</span>
+      </footer>
+    </div>
+    <script>
+      (function () {
+        var COLS = 10;
+        var ROWS = 20;
+        var COLORS = [null, '#00f0f0', '#f0f000', '#a000f0', '#00f000', '#f00000', '#0000f0', '#f0a000'];
+        var canvas = document.getElementById('board');
+        var ctx = canvas.getContext('2d');
+        var CELL = canvas.width / COLS;
+        var board = [];
+        for (var y = 0; y < ROWS; y++) {
+          board[y] = [];
+          for (var x = 0; x < COLS; x++) board[y][x] = 0;
+        }
+        function fill(x0, y0, w, h, t) {
+          for (var y = y0; y < y0 + h; y++)
+            for (var x = x0; x < x0 + w; x++) if (y >= 0 && y < ROWS && x >= 0 && x < COLS) board[y][x] = t;
+        }
+        fill(0, 16, 10, 4, 6);
+        fill(2, 14, 3, 2, 3);
+        fill(5, 12, 2, 2, 2);
+        fill(1, 10, 3, 1, 7);
+        fill(6, 8, 2, 4, 1);
+        fill(0, 6, 4, 1, 4);
+        var piece = { cells: [[1, 1, 1, 1]], color: COLORS[1], x: 3, y: 2 };
+        function draw() {
+          ctx.fillStyle = '#010409';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          for (var y = 0; y < ROWS; y++) {
+            for (var x = 0; x < COLS; x++) {
+              var px = x * CELL;
+              var py = y * CELL;
+              var t = board[y][x];
+              if (t) {
+                ctx.fillStyle = COLORS[t];
+                ctx.fillRect(px + 1, py + 1, CELL - 2, CELL - 2);
+                ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+                ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+              } else {
+                ctx.strokeStyle = '#21262d';
+                ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
+              }
+            }
+          }
+          var c = piece.color;
+          for (var i = 0; i < piece.cells[0].length; i++) {
+            var bx = piece.x + i;
+            var by = piece.y;
+            if (by >= 0) {
+              var pxx = bx * CELL;
+              var pyy = by * CELL;
+              ctx.fillStyle = c;
+              ctx.fillRect(pxx + 1, pyy + 1, CELL - 2, CELL - 2);
+              ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+              ctx.strokeRect(pxx + 0.5, pyy + 0.5, CELL - 1, CELL - 1);
+            }
+          }
+        }
+        draw();
+      })();
+    </script>
+  </body>
+</html>
